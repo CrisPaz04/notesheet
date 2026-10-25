@@ -24,6 +24,7 @@
     "@sentry/react": "^11.1.0",
     "bootstrap": "^5.3.5",
     "easymde": "^2.20.0",
+    "fflate": "^0.8.3",
     "pdfjs-dist": "^4.10.38",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

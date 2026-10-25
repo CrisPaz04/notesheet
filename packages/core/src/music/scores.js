@@ -40,6 +40,10 @@ export const DEFAULT_SCORE_VARIANT = 'partitura';
 /** Formato del cuerpo de una cancion. */
 export const SONG_FORMAT_CHORDS = 'chords';
 export const SONG_FORMAT_PDF = 'pdf';
+/** La partitura exportada de MuseScore: un solo archivo con todas las partes (`partituraXml.js`) */
+export const SONG_FORMAT_MUSICXML = 'musicxml';
+
+const FORMATOS = [SONG_FORMAT_CHORDS, SONG_FORMAT_PDF, SONG_FORMAT_MUSICXML];
 
 /**
  * Formato de una cancion. Las 118 importadas no tienen el campo: la ausencia
@@ -47,14 +51,17 @@ export const SONG_FORMAT_PDF = 'pdf';
  * Asi no hay que migrar nada.
  *
  * @param {Object} song
- * @returns {'chords'|'pdf'}
+ * @returns {'chords'|'pdf'|'musicxml'}
  */
 export const getSongFormat = (song) => (
-  song?.format === SONG_FORMAT_PDF ? SONG_FORMAT_PDF : SONG_FORMAT_CHORDS
+  FORMATOS.includes(song?.format) ? song.format : SONG_FORMAT_CHORDS
 );
 
 /** @returns {boolean} true si el cuerpo de la cancion son PDF. */
 export const isPdfSong = (song) => getSongFormat(song) === SONG_FORMAT_PDF;
+
+/** @returns {boolean} true si el cuerpo de la cancion es un MusicXML. */
+export const isMusicXmlSong = (song) => getSongFormat(song) === SONG_FORMAT_MUSICXML;
 
 /**
  * Ruta en Storage de una partitura. La ruta la manda el codigo, no el nombre
@@ -298,5 +305,18 @@ export const listScorePaths = (pdfs) => {
     });
   });
 
+  return rutas;
+};
+
+/**
+ * Todos los archivos de una cancion en Storage: sus PDF y su MusicXML. Es lo
+ * que hay que borrar, **antes** que el documento, al borrar la cancion.
+ *
+ * @param {Object} song - Los datos de la cancion (`pdfs`, `musicxml`)
+ * @returns {string[]}
+ */
+export const rutasDeArchivos = (song) => {
+  const rutas = listScorePaths(song?.pdfs);
+  if (song?.musicxml?.path) rutas.push(song.musicxml.path);
   return rutas;
 };

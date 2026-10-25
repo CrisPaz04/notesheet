@@ -19,6 +19,8 @@ export * from './music/datosCancion';
 export * from './music/busqueda';
 export * from './music/ortografia';
 export * from './music/modulaciones';
+export * from './music/musicxml';
+export * from './music/partituraXml';
 
 // Audio utilities
 export * from './audio/audioContext';

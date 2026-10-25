@@ -199,4 +199,21 @@ describe('partituras en Storage', () => {
   it('un invitado no sube partituras', async () => {
     await assertFails(uploadString(ref(anonimo().storage(), 'partituras/enSesion/x.pdf'), 'x', 'raw', { contentType: PDF }));
   });
+
+  // MusicXML exportado de MuseScore: el tipo lo pone la app según la extensión
+  it('el dueño sube un PDF o un MusicXML, y nada más', async () => {
+    const st = conCuenta('dueno').storage();
+    await assertSucceeds(uploadString(ref(st, 'partituras/privada/x.pdf'), 'x', 'raw', { contentType: PDF }));
+    await assertSucceeds(uploadString(ref(st, 'partituras/privada/partitura.mxl'), 'x', 'raw',
+      { contentType: 'application/vnd.recordare.musicxml' }));
+    await assertSucceeds(uploadString(ref(st, 'partituras/privada/partitura.musicxml'), 'x', 'raw',
+      { contentType: 'application/vnd.recordare.musicxml+xml' }));
+    await assertFails(uploadString(ref(st, 'partituras/privada/partitura.html'), 'x', 'raw',
+      { contentType: 'text/html' }));
+  });
+
+  it('otra cuenta no sube un MusicXML a una canción que no es suya', async () => {
+    await assertFails(uploadString(ref(conCuenta().storage(), 'partituras/fuera/partitura.mxl'), 'x', 'raw',
+      { contentType: 'application/vnd.recordare.musicxml' }));
+  });
 });

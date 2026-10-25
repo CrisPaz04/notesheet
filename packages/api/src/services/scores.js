@@ -13,7 +13,7 @@ import {
   getDownloadURL,
   deleteObject
 } from 'firebase/storage';
-import { buildScorePath, SCORE_VARIANTS } from '@notesheet/core';
+import { buildScorePath, SCORE_VARIANTS, buildMusicXmlPath, contentTypeMusicXml } from '@notesheet/core';
 import { storage } from '../firebase/config';
 
 // Mismo tope que en `storage.rules`. Se comprueba tambien aqui para poder
@@ -57,6 +57,31 @@ export const uploadScore = async ({
   const path = buildScorePath(songId, instrumentId, voiceNumber, variant);
   await uploadBytes(ref(storage, path), file, { contentType: 'application/pdf' });
 
+  return path;
+};
+
+/**
+ * Sube el MusicXML de una canción (exportado de MuseScore). Es uno por
+ * canción, con todas las partes: subir otro del mismo tipo pisa el anterior.
+ *
+ * El tipo se pone a mano según la extensión: el navegador suele darlo vacío
+ * para `.mxl`, y `storage.rules` solo admite los de MusicXML y el PDF.
+ *
+ * @param {Object} params
+ * @param {string} params.songId - La canción tiene que existir ya (la regla la consulta)
+ * @param {File} params.file
+ * @returns {Promise<string>} La ruta guardada (no la URL)
+ */
+export const uploadMusicXml = async ({ songId, file }) => {
+  if (!songId) throw new Error('Guarda la canción antes de subir la partitura');
+  if (!file) throw new Error('No hay ningún archivo que subir');
+  if (file.size > MAX_SCORE_BYTES) {
+    const mb = Math.round(MAX_SCORE_BYTES / (1024 * 1024));
+    throw new Error(`El archivo no puede pasar de ${mb} MB`);
+  }
+
+  const path = buildMusicXmlPath(songId, file.name);
+  await uploadBytes(ref(storage, path), file, { contentType: contentTypeMusicXml(path) });
   return path;
 };
 

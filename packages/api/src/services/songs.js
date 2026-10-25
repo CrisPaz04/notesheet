@@ -11,7 +11,7 @@ import {
   where,
   orderBy
 } from 'firebase/firestore';
-import { listScorePaths } from '@notesheet/core';
+import { rutasDeArchivos } from '@notesheet/core';
 import { db } from '../firebase/config';
 import { deleteScores } from './scores';
 
@@ -244,10 +244,10 @@ export const deleteSong = async (songId) => {
   try {
     const songRef = doc(db, 'songs', songId);
     const songDoc = await getDoc(songRef);
-    const pdfs = songDoc.exists() ? songDoc.data().pdfs : null;
+    const rutas = songDoc.exists() ? rutasDeArchivos(songDoc.data()) : [];
 
-    if (pdfs) {
-      await deleteScores(listScorePaths(pdfs));
+    if (rutas.length) {
+      await deleteScores(rutas);
     }
 
     await deleteDoc(songRef);

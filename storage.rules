@@ -2,10 +2,11 @@ rules_version = '2';
 
 // Reglas de seguridad de Cloud Storage para NoteSheet.
 //
-// Aqui solo viven las partituras en PDF. Cada archivo cuelga de la cancion a
+// Aqui viven las partituras (PDF y MusicXML). Cada archivo cuelga de la cancion a
 // la que pertenece:
 //
 //   partituras/{songId}/{instrumento}-{voz}-{variante}.pdf
+//   partituras/{songId}/partitura.mxl   (o .musicxml: una por cancion)
 //
 // El permiso NO se deduce de la ruta: se lee de la propia cancion en
 // Firestore, para que sea exactamente el mismo criterio que en
@@ -92,12 +93,22 @@ service firebase.storage {
                     ? invitadoLaTiene()
                     : songExists() && (isOwner() || isPublished()));
 
-      // Solo PDF y con tope de tamano: una partitura escaneada a lo bestia
+      // Solo PDF o MusicXML (lo que exporta MuseScore: `.mxl` comprimido o
+      // `.musicxml`), y con tope de tamano: una partitura escaneada a lo bestia
       // tumbaria la tablet mas barata de la seccion antes de llegar a verse.
+      // El tipo del MusicXML lo pone la app: el navegador lo da vacio.
+      function tipoPermitido() {
+        return request.resource.contentType in [
+          'application/pdf',
+          'application/vnd.recordare.musicxml',
+          'application/vnd.recordare.musicxml+xml'
+        ];
+      }
+
       allow create, update: if isSignedIn() && !esAnonimo()
                             && songExists()
                             && isOwner()
-                            && request.resource.contentType == 'application/pdf'
+                            && tipoPermitido()
                             && request.resource.size <= 20 * 1024 * 1024;
 
       // En un borrado no hay `request.resource`, por eso va aparte.

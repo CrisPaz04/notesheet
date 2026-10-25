@@ -283,6 +283,16 @@ ausencia, o `"pdf"`), `pdfs` (mapa instrumento → nº de voz → variante → *
 en Storage, nunca la URL de descarga).
 
 - Una canción **sin** campo `public` cuenta como privada. Las nuevas nacen públicas.
+- **MusicXML (en curso, sin visor todavía)**: `format: "musicxml"` y
+  `musicxml: { path, partes: { idParte: { instrumentId, voiceNumber } } }`. Es **un archivo
+  por canción** con todas las partes (lo que exporta MuseScore), no una matriz como `pdfs`:
+  cada músico ve la suya transportada a su instrumento y a la tonalidad de la lista. La
+  lógica pura está en `packages/core/src/music/partituraXml.js`: `repartoInicialXml` (cada
+  parte a su instrumento por el nombre), `resolverParteXml` (el mismo orden que
+  `resolveScore`) y `transposicionXml` (tonalidad de la entrada + diferencia de
+  instrumentos, conservando la octava). Se sube con `uploadMusicXml`, que pone el tipo a
+  mano (el navegador lo da vacío para `.mxl`); `storage.rules` admite PDF y los dos tipos
+  de MusicXML. Al borrar la canción, `rutasDeArchivos` incluye el XML (Storage primero).
 - **Modulaciones** (`packages/core/src/music/modulaciones.js`): una cabecera puede llevar
   la tonalidad entre corchetes, `## Coro [SIm]` o `## [SIm]`, y desde ahí (hasta la
   siguiente con corchetes) el texto está escrito en ella, en la misma referencia que el
@@ -566,7 +576,7 @@ SPA (el orden importa).
 ## Notes
 
 - No TypeScript - pure JavaScript
-- Vitest configured; 2113 tests in `apps/web/src/test/` (run with `npm run test:run`)
+- Vitest configured; 2179 tests in `apps/web/src/test/` (run with `npm run test:run`)
 - Los tests se validan con **mutaciones**: se rompe el código a propósito y se comprueba
   que algún test falla. Ha destapado cuatro tests que pasaban por la razón equivocada,
   y un bug de verdad en `scores.js` (las voces se ordenaban como texto, así que la 10
@@ -652,6 +662,20 @@ SPA (el orden importa).
   de letras sueltas como `## A B` no se tocan). En "Solo letra", solo las cabeceras. El 1-10-2026 se pasó lo mismo por
   las 120 canciones ya guardadas (y las cabeceras en mayúsculas, `## SOLO` → `## Solo`):
   las copias de antes están en `copias/`, que git ignora (el repositorio es público).
+- **Desde MuseScore** (editor, pestañas de notas, `components/cancion/ImportarMuseScore.jsx`):
+  abre un MusicXML exportado de MuseScore (`.mxl` o `.musicxml`; el `.mscz` no lo lee nada
+  fuera de MuseScore y se rechaza explicando cómo exportar), deja elegir la parte
+  (preelegida por su nombre con `interpretarParte`, `utils/parteSugerida.js`) y escribe sus
+  notas en la pestaña, **sin guardar**. La lectura es pura, en
+  `packages/core/src/music/musicxml.js` (`leerMusicXml`, `parteATexto`): una línea por
+  sistema de MuseScore (o cada 4 compases), `## Título` por cada marca de ensayo o texto de
+  sección, `## [KEY]` donde cambia la armadura, la letra encima con cada nota bajo su
+  sílaba, y todo pasado a la referencia de la trompeta en Sib con el `<transpose>` de la
+  parte (y la ortografía de la tonalidad de destino). Solo la voz 1 del pentagrama 1; de un
+  acorde, la primera nota; las ligadas no se repiten. El `.mxl` (un zip) lo abre
+  `lib/abrirMusicXml.js` con fflate, cargado al usarlo; `Blob.arrayBuffer` no está en los
+  Safari anteriores al 14 ni en jsdom, de ahí el FileReader. Si es la voz principal, pone
+  la tonalidad de la canción; título y autor, solo si están vacíos.
 - Los títulos de sección se ven **como se escribieron**: `.song-section-title` ya no
   lleva `text-transform: uppercase`.
 - `SimpleMDE` (`react-simplemde-editor`) necesita `options` **estables**:

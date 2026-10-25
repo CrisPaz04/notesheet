@@ -714,3 +714,69 @@ describe('SongEditor: teclado de notas', () => {
     await waitFor(() => expect(negras()).toEqual(['Db', 'Eb', 'Gb', 'Ab', 'Bb']));
   });
 });
+
+describe('SongEditor: desde MuseScore', () => {
+  // Dos partes: la trompeta en RE (con letra) y un piano
+  const XML = `<?xml version="1.0"?><score-partwise version="4.0">
+    <work><work-title>Del archivo</work-title></work>
+    <identification><creator type="composer">Arreglista</creator></identification>
+    <part-list>
+      <score-part id="P1"><part-name>Piano</part-name></score-part>
+      <score-part id="P2"><part-name>Trumpet in Bb 1</part-name></score-part>
+    </part-list>
+    <part id="P1"><measure number="1"><attributes><key><fifths>0</fifths></key></attributes>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration></note></measure></part>
+    <part id="P2"><measure number="1"><attributes><key><fifths>2</fifths></key><transpose><chromatic>-2</chromatic></transpose></attributes>
+      <direction><direction-type><rehearsal>Coro</rehearsal></direction-type></direction>
+      <note><pitch><step>D</step><octave>5</octave></pitch><duration>1</duration><lyric><text>Gloria</text></lyric></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>5</octave></pitch><duration>1</duration></note></measure></part>
+  </score-partwise>`;
+
+  const subir = async (user, contenido = XML, nombre = 'cancion.musicxml') => {
+    await user.upload(screen.getByLabelText('Archivo MusicXML exportado de MuseScore'), new File([contenido], nombre));
+  };
+
+  it('escribe la parte de la voz (preelegida por el nombre) y pone la tonalidad, sin guardar', async () => {
+    const user = userEvent.setup();
+    await renderEditor();
+    await subir(user);
+
+    const panel = await screen.findByRole('group', { name: 'Importar de MuseScore' });
+    expect(within(panel).getByText('Del archivo')).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: 'Escribir sus notas' }));
+
+    expect(confirm).toHaveBeenCalled(); // la pestaña ya tenía notas
+    const texto = screen.getByLabelText('editor').value;
+    expect(texto).toMatch(/^## Coro\nGloria\nRE\s+FA#$/);
+    expect(within(selectorTonalidad()).getByRole('button', { name: /^RE$/ })).toBeInTheDocument();
+    // El título ya estaba: no se pisa
+    expect(screen.getByDisplayValue('Cristo Vive')).toBeInTheDocument();
+    expect(mockUpdateSong).not.toHaveBeenCalled();
+  });
+
+  it('si no se confirma, la pestaña se queda como estaba', async () => {
+    const user = userEvent.setup();
+    confirm.mockReturnValue(false);
+    await renderEditor();
+    await subir(user);
+    await user.click(await screen.findByRole('button', { name: 'Escribir sus notas' }));
+    expect(screen.getByLabelText('editor').value).toBe('## Intro\nDO SOL\n');
+  });
+
+  it('en una voz que no es la principal no cambia la tonalidad de la canción', async () => {
+    const user = userEvent.setup();
+    await renderEditor();
+    await user.click(pestana(2));
+    await subir(user);
+    await user.click(await screen.findByRole('button', { name: 'Escribir sus notas' }));
+    expect(screen.getByLabelText('editor').value).toContain('FA#');
+    expect(within(selectorTonalidad()).getByRole('button', { name: /^DO$/ })).toBeInTheDocument();
+  });
+
+  it('el .mscz se rechaza explicando cómo exportar', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    await renderEditor();
+    await subir(user, 'x', 'cancion.mscz');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Exportar/);
+  });
+});

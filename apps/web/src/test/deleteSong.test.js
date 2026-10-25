@@ -88,3 +88,27 @@ describe('deleteSong', () => {
     expect(mockDeleteScores).not.toHaveBeenCalled();
   });
 });
+
+describe('deleteSong: el MusicXML', () => {
+  it('borra también el MusicXML, antes que el documento', async () => {
+    const orden = [];
+    mockDeleteScores.mockImplementation(async (rutas) => { orden.push(['storage', rutas]); });
+    mockDeleteDoc.mockImplementation(async () => { orden.push(['firestore']); });
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({
+        userId: 'u1',
+        format: 'musicxml',
+        pdfs: { bb_trumpet: { 1: { partitura: 'a.pdf' } } },
+        musicxml: { path: 'partituras/song-1/partitura.mxl', partes: {} }
+      })
+    });
+
+    await deleteSong('song-1');
+
+    expect(orden).toEqual([
+      ['storage', ['a.pdf', 'partituras/song-1/partitura.mxl']],
+      ['firestore']
+    ]);
+  });
+});

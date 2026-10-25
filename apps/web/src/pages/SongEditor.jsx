@@ -46,6 +46,7 @@ import SubirVariosPdf from "../components/partituras/SubirVariosPdf";
 import Desplegable from "../components/Desplegable";
 import Icono from "../components/Icono";
 import BarraEditor from "../components/cancion/BarraEditor";
+import ImportarMuseScore from "../components/cancion/ImportarMuseScore";
 import { aplicarEdicion } from "../utils/insertarEnEditor";
 
 // Instrumentos soportados para voces adicionales
@@ -554,6 +555,20 @@ function SongEditor() {
     updateCurrentTabContent(aplicarEdicion(texto, crearEdicion(texto, texto.length, texto.length)));
   };
 
+  // "Desde MuseScore": las notas de una parte del MusicXML, en la pestaña.
+  // Si es la voz principal, su tonalidad es la de la canción. El título y
+  // el autor solo se proponen si aún no hay.
+  const importarDeMuseScore = ({ content: importado, key: tonalidad, titulo, compositor }) => {
+    if ((getCurrentTabContent() || "").trim()
+      && !confirm("Esta pestaña ya tiene notas. ¿Cambiarlas por las del archivo de MuseScore?")) return;
+    updateCurrentTabContent(importado);
+    const parsed = parseVoiceKey(currentTab);
+    const esPrincipal = parsed?.instrumentId === primaryInstrument && parsed?.voiceNumber === primaryVoiceNumber;
+    if (tonalidad && esPrincipal) setKey(tonalidad);
+    if (titulo && !title.trim()) setTitle(titulo);
+    if (compositor && !versiones.length) setVersiones([compositor]);
+  };
+
   // La tonalidad del tramo donde está el cursor: la de la canción, o la de la
   // última modulación que haya encima. En la pestaña de acordes, en concierto.
   const tonalidadEnCursor = () => {
@@ -944,6 +959,13 @@ function SongEditor() {
               />
             ) : (
               <>
+                {!PESTANAS_DE_TEXTO.includes(currentTab) && (
+                  <ImportarMuseScore
+                    instrumentId={parseVoiceKey(currentTab)?.instrumentId}
+                    voiceNumber={parseVoiceKey(currentTab)?.voiceNumber}
+                    onImportar={importarDeMuseScore}
+                  />
+                )}
                 <BarraEditor
                   onEditar={editarTexto}
                   notacion={notacion}
